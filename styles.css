@@ -1,0 +1,584 @@
+/*
+  styles.css
+  ─────────────────────────────────────────────────────────
+  Aquí están TODOS los estilos visuales del simulador.
+  Lo que hacemos es definir primero las variables de color
+  para no repetirlas en cada regla, y después estilizamos
+  cada sección de la página de arriba hacia abajo.
+  ─────────────────────────────────────────────────────────
+*/
+
+
+/* ── VARIABLES GLOBALES DE COLOR Y FUENTE ──────────────
+   Con :root definimos "variables CSS" que podemos usar
+   en cualquier parte del archivo con var(--nombre).
+   Así si queremos cambiar un color solo lo tocamos aquí. */
+:root {
+  --bg:         #07091A;              /* fondo general de la página */
+  --surface:    #0D1228;              /* fondo de las tarjetas */
+  --surface2:   #161E38;              /* fondo más claro (inputs, celdas vacías) */
+  --border:     #252E4A;              /* color del borde de los elementos */
+
+  --cm:         #FBBF24;             /* color dorado para Cuadrado Medio */
+  --cm-bg:      rgba(251,191,36,.13);/* fondo tenue dorado */
+  --cm-border:  rgba(251,191,36,.45);/* borde dorado semitransparente */
+
+  --res:        #818CF8;             /* color índigo para Residuo */
+  --res-bg:     rgba(129,140,248,.13);
+  --res-border: rgba(129,140,248,.45);
+
+  --danger:     #F87171;             /* rojo para indicar colisión */
+  --danger-bg:  rgba(248,113,113,.13);
+
+  --success:    #34D399;             /* verde para indicar sin colisión */
+  --success-bg: rgba(52,211,153,.13);
+
+  --text:  #E2E8F4;                  /* texto principal */
+  --dim:   #94A3B8;                  /* texto secundario */
+  --muted: #4A5878;                  /* texto muy apagado (etiquetas) */
+
+  --mono:   'JetBrains Mono', 'Courier New', monospace; /* fuente para números */
+  --sans:   'Inter', system-ui, sans-serif;             /* fuente para textos */
+  --radius: 8px;                     /* curvatura de las esquinas */
+}
+
+
+/* ── RESET Y BASE ───────────────────────────────────────
+   Esto le dice al navegador que no agregue márgenes ni
+   rellenos que no pedimos. Es lo primero que hacemos
+   siempre para partir de cero. */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  min-height: 100vh;           /* que ocupe toda la pantalla */
+  padding: 1.5rem 1rem 3rem;
+}
+
+
+/* ── HEADER ─────────────────────────────────────────────
+   El encabezado con el título del proyecto.
+   La línea de degradado debajo es puramente decorativa. */
+.hdr {
+  text-align: center;
+  padding: 2rem 1rem 2.5rem;
+  position: relative;          /* necesario para poner la línea con ::after */
+}
+
+/* Línea degradada dorado→índigo debajo del header */
+.hdr::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%); /* centrar horizontalmente */
+  width: 220px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--cm), var(--res), transparent);
+}
+
+/* Pequeña pastilla tipo badge arriba del título */
+.hdr-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  font-family: var(--mono);
+  font-size: .65rem;
+  font-weight: 600;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  padding: .3rem .85rem;
+  border-radius: 100px;        /* completamente redondeada = pastilla */
+  margin-bottom: .9rem;
+}
+
+/* Círculo verde que parpadea (como indicador "activo") */
+.hdr-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--success);
+  box-shadow: 0 0 8px var(--success);
+  animation: blink 2s infinite;
+}
+
+/* La animación del punto que parpadea */
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: .3; }
+}
+
+/* Título principal con degradado de color aplicado al texto */
+.hdr-title {
+  font-size: clamp(1.8rem, 5vw, 2.8rem); /* se adapta al ancho de pantalla */
+  font-weight: 700;
+  letter-spacing: -.025em;
+  line-height: 1.1;
+  background: linear-gradient(135deg, var(--text) 45%, var(--dim));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;       /* truco para que el degradado se vea en el texto */
+  margin-bottom: .5rem;
+}
+
+/* Subtítulo pequeño debajo del título */
+.hdr-sub {
+  font-family: var(--mono);
+  font-size: .75rem;
+  color: var(--muted);
+  letter-spacing: .06em;
+}
+
+
+/* ── TARJETAS (CARDS) ───────────────────────────────────
+   Contenedor genérico con fondo oscuro y borde.
+   Lo usamos tanto para los controles como para los
+   resultados de cada método. */
+.card {
+  max-width: 1000px;
+  margin: 0 auto 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.25rem 1.5rem;
+}
+
+
+/* ── CONTROLES ──────────────────────────────────────────
+   La sección donde el usuario mete las llaves y el tamaño.
+   Usamos CSS Grid para poner dos columnas: la del input
+   de texto y la del número. */
+.ctrl-row {
+  display: grid;
+  grid-template-columns: 1fr 110px; /* columna flexible + columna fija */
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+/* En pantallas pequeñas, apilamos los inputs uno encima del otro */
+@media (max-width: 500px) {
+  .ctrl-row { grid-template-columns: 1fr; }
+}
+
+/* Etiqueta pequeña encima de cada campo */
+.lbl {
+  font-size: .65rem;
+  font-weight: 600;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: .4rem;
+}
+
+/* Estilo base para todos los inputs de texto y número */
+.inp {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: .82rem;
+  padding: .6rem .85rem;
+  outline: none;
+  transition: border-color .15s;  /* animación suave al hacer foco */
+}
+
+/* Cuando el input está activo, lo marcamos con el color dorado */
+.inp:focus { border-color: var(--cm); }
+.inp::placeholder { color: var(--muted); }
+
+
+/* ── BOTONES PREDEFINIDOS ───────────────────────────────
+   Los botones de "Llaves cortas", "Llaves largas", etc.
+   flex-wrap hace que si no caben se acomoden en dos filas. */
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.presets-lbl { font-size: .65rem; color: var(--muted); }
+
+/* Cada botón de preset tiene forma de pastilla */
+.pb {
+  font-family: var(--mono);
+  font-size: .7rem;
+  padding: .3rem .75rem;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 100px;
+  color: var(--dim);
+  cursor: pointer;
+  transition: all .14s;
+}
+
+.pb:hover {
+  border-color: var(--cm);
+  color: var(--cm);
+  background: var(--cm-bg);
+}
+
+/* Cuando un preset está seleccionado, lo marcamos */
+.pb.active {
+  border-color: var(--cm);
+  color: var(--cm);
+  background: var(--cm-bg);
+}
+
+
+/* ── BOTÓN PRINCIPAL (Ejecutar) ─────────────────────────
+   El botón que lanza la simulación. Usamos un degradado
+   dorado y texto oscuro para que resalte. */
+.run-btn {
+  display: block;
+  width: 100%;
+  padding: .8rem;
+  background: linear-gradient(135deg, var(--cm), #F59E0B);
+  color: #07091A;              /* texto oscuro sobre fondo dorado */
+  font-weight: 700;
+  font-size: .92rem;
+  border: none;
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: all .2s;
+  letter-spacing: .01em;
+}
+
+.run-btn:hover {
+  filter: brightness(1.08);   /* lo aclaramos un poco al pasar el mouse */
+  transform: translateY(-1px);/* sube 1px para dar sensación de clic */
+}
+
+.run-btn:active {
+  transform: none;
+  filter: none;
+}
+
+
+/* ── SECCIÓN DE RESULTADOS ──────────────────────────────
+   Está oculta al inicio y aparece con animación cuando
+   se hace clic en "Ejecutar". */
+.results {
+  display: none;
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+/* Cuando JavaScript le agrega la clase "on", se hace visible */
+.results.on {
+  display: block;
+  animation: fadeUp .4s ease-out;
+}
+
+/* Animación de aparición: sube desde abajo y se desvanece */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Dos columnas para mostrar CM y RES lado a lado */
+.two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.1rem;
+  margin-bottom: 1.1rem;
+}
+
+/* En móvil, apilamos las columnas */
+@media (max-width: 720px) {
+  .two-col { grid-template-columns: 1fr; }
+}
+
+
+/* ── TARJETA DE MÉTODO (CM o RES) ───────────────────────
+   Cada método tiene su propia tarjeta con un encabezado
+   de color diferente según si es CM (dorado) o RES (índigo). */
+.mc {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;            /* que el header no se salga de la tarjeta */
+}
+
+/* Encabezado de cada tarjeta */
+.mc-hdr {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  padding: .85rem 1.1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+/* Fondos distintos según el método */
+.mc.cm  .mc-hdr { background: var(--cm-bg); }
+.mc.res .mc-hdr { background: var(--res-bg); }
+
+/* Chip cuadrado con el nombre corto (CM / RES) */
+.chip {
+  font-family: var(--mono);
+  font-size: .65rem;
+  font-weight: 700;
+  padding: .2rem .6rem;
+  border-radius: 4px;
+  letter-spacing: .04em;
+}
+
+.mc.cm  .chip { background: var(--cm);  color: #07091A; }
+.mc.res .chip { background: var(--res); color: #07091A; }
+
+/* Nombre del método */
+.mc-name { font-size: .88rem; font-weight: 600; }
+.mc.cm  .mc-name { color: var(--cm); }
+.mc.res .mc-name { color: var(--res); }
+
+/* Badge de colisiones en el encabezado (rojo si hay, verde si no) */
+.col-badge {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: .7rem;
+  font-weight: 700;
+  padding: .2rem .6rem;
+  border-radius: 100px;
+}
+
+.col-badge.red {
+  background: var(--danger-bg);
+  color: var(--danger);
+  border: 1px solid rgba(248,113,113,.3);
+}
+
+.col-badge.green {
+  background: var(--success-bg);
+  color: var(--success);
+  border: 1px solid rgba(52,211,153,.3);
+}
+
+/* Cuerpo de la tarjeta (donde van la grilla y la tabla) */
+.mc-body { padding: 1.1rem; }
+
+/* Etiqueta de sección pequeña (TABLA HASH, PASOS DE INSERCIÓN) */
+.sec-lbl {
+  font-size: .6rem;
+  font-weight: 600;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: .55rem;
+}
+
+
+/* ── GRILLA DE LA TABLA HASH ────────────────────────────
+   Mostramos cada celda de la tabla hash como una cajita.
+   auto-fill hace que se ajuste automáticamente la cantidad
+   de columnas según el ancho disponible. */
+.hash-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(46px, 1fr));
+  gap: 4px;
+  margin-bottom: 1.1rem;
+}
+
+/* Una celda de la tabla hash */
+.hc {
+  position: relative;
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius);
+  border: 1px dashed var(--border);
+  background: var(--surface2);
+  animation: cellIn .3s ease-out both; /* aparece con animación */
+}
+
+/* Animación de aparición de cada celda */
+@keyframes cellIn {
+  from { opacity: 0; transform: scale(.75); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+/* Número de índice pequeño en la esquina superior izquierda */
+.hc-i {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+  line-height: 1;
+}
+
+/* Valor almacenado en la celda */
+.hc-v {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  text-align: center;
+  padding: 0 4px;
+  word-break: break-all;
+  line-height: 1.2;
+}
+
+/* Celda de CM con inserción directa (sin colisión) */
+.hc.cmd { border: 1px solid var(--cm-border); background: var(--cm-bg); }
+.hc.cmd .hc-v { color: var(--cm); }
+
+/* Celda de CM con inserción por sondeo (hubo colisión, se movió) */
+.hc.cmp { border: 1px dashed var(--cm-border); background: var(--cm-bg); opacity: .65; }
+.hc.cmp .hc-v { color: var(--cm); }
+
+/* Celda de RES con inserción directa */
+.hc.rsd { border: 1px solid var(--res-border); background: var(--res-bg); }
+.hc.rsd .hc-v { color: var(--res); }
+
+/* Celda de RES con inserción por sondeo */
+.hc.rsp { border: 1px dashed var(--res-border); background: var(--res-bg); opacity: .65; }
+.hc.rsp .hc-v { color: var(--res); }
+
+/* Punto rojo en la esquina que indica "llegó aquí por sondeo lineal" */
+.pdot {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--danger);
+}
+
+
+/* ── TABLA DE PASOS ─────────────────────────────────────
+   La tabla que muestra llave por llave cómo se insertó,
+   qué dirección calculó el hash y si hubo colisión. */
+.tbl-wrap {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  overflow-x: auto;            /* scroll horizontal si la tabla es muy ancha */
+}
+
+.stbl {
+  width: 100%;
+  border-collapse: collapse;   /* que las celdas no tengan espacio entre sí */
+  font-family: var(--mono);
+  font-size: .73rem;
+}
+
+.stbl th {
+  text-align: left;
+  padding: .45rem .75rem;
+  font-size: .6rem;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+}
+
+.stbl td {
+  padding: .4rem .75rem;
+  border-bottom: 1px solid var(--border);
+  color: var(--dim);
+}
+
+/* Última fila no necesita borde inferior */
+.stbl tr:last-child td { border-bottom: none; }
+
+/* Filas donde hubo colisión se marcan con fondo rojo tenue */
+.stbl tr.col-row td { background: var(--danger-bg); }
+.stbl tr.col-row td:first-child {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* Texto rojo para "SI" y verde para "no" en la columna de colisión */
+.tag-yes { color: var(--danger); font-weight: 600; }
+.tag-no  { color: var(--success); }
+
+/* Indicador pequeño cuando la posición final difiere de la dirección */
+.tag-probe { font-size: .6rem; color: var(--muted); }
+
+
+/* ── BANNER GANADOR ─────────────────────────────────────
+   El resumen final que dice qué método tuvo menos colisiones.
+   Aparece con un pequeño retraso después del resto. */
+.winner {
+  text-align: center;
+  padding: 1.75rem 2rem;
+  animation: fadeUp .4s .15s ease-out both; /* .15s de retraso */
+}
+
+.w-lbl {
+  font-size: .6rem;
+  font-weight: 600;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: .8rem;
+}
+
+.w-name {
+  font-size: 1.6rem;
+  font-weight: 700;
+  margin-bottom: .35rem;
+}
+
+/* Color del nombre según quién ganó */
+.w-name.wcm  { color: var(--cm); }
+.w-name.wres { color: var(--res); }
+.w-name.wtie { color: var(--success); }
+
+.w-detail {
+  font-family: var(--mono);
+  font-size: .75rem;
+  color: var(--muted);
+  margin-bottom: 1.25rem;
+}
+
+/* Fila con los dos números grandes de colisiones */
+.scores {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 2.5rem;
+}
+
+.sc { text-align: center; }
+
+.sc-n {
+  font-family: var(--mono);
+  font-size: 2.5rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.sc-n.scm  { color: var(--cm); }
+.sc-n.sres { color: var(--res); }
+
+.sc-lbl {
+  font-size: .6rem;
+  color: var(--muted);
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  margin-top: .3rem;
+}
+
+.vs-sep {
+  font-family: var(--mono);
+  font-size: 1rem;
+  color: var(--muted);
+}

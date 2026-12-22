@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hash Table Simulator — Estructura de Datos II</title>
+
+  <!--
+    Enlazamos el archivo de estilos externo.
+    Tiene que estar en la misma carpeta que este archivo.
+  -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+
+  <!-- ═══════════════════════════════════════════
+       HEADER — Título del proyecto
+       ═══════════════════════════════════════════ -->
+  <header class="hdr">
+    <div class="hdr-tag">
+      <span class="hdr-dot"></span>
+      Estructura de Datos II &middot; UTP &middot; Grupo 1GS-122
+    </div>
+    <h1 class="hdr-title">Hash Table Simulator</h1>
+    <p class="hdr-sub">Cuadrado Medio &middot; vs &middot; M&oacute;dulo / Residuo</p>
+  </header>
+
+
+  <!-- ═══════════════════════════════════════════
+       CONTROLES — El usuario pone las llaves aquí
+       ═══════════════════════════════════════════ -->
+  <div class="card">
+
+    <!-- Fila con el input de llaves y el tamaño de tabla -->
+    <div class="ctrl-row">
+      <div>
+        <div class="lbl">Llaves (separadas por comas)</div>
+        <input type="text" id="kIn" class="inp"
+               value="12, 25, 37, 48, 59, 63, 71, 84, 96, 105"
+               placeholder="12, 25, 37...">
+      </div>
+      <div>
+        <div class="lbl">Tama&ntilde;o tabla</div>
+        <input type="number" id="nIn" class="inp" value="10" min="2" max="200">
+      </div>
+    </div>
+
+    <!-- Botones de conjuntos predefinidos (igual que las opciones del Java) -->
+    <div class="presets">
+      <span class="presets-lbl">Predefinidos:</span>
+      <button class="pb active" data-p="cortas">Llaves cortas</button>
+      <button class="pb" data-p="largas">Llaves largas</button>
+      <button class="pb" data-p="similares">Similares</button>
+      <button class="pb" data-p="aleatorias">Aleatorias</button>
+    </div>
+
+    <!-- Botón principal que ejecuta la simulación -->
+    <button class="run-btn" id="runBtn">&#9654;&nbsp;&nbsp;Ejecutar simulaci&oacute;n</button>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════
+       RESULTADOS — Se oculta hasta que se ejecuta
+       ═══════════════════════════════════════════ -->
+  <div class="results" id="out">
+
+    <!-- Dos columnas: Cuadrado Medio a la izquierda, Residuo a la derecha -->
+    <div class="two-col">
+
+      <!-- ── CUADRADO MEDIO ── -->
+      <div class="mc cm">
+        <div class="mc-hdr">
+          <span class="chip">CM</span>
+          <span class="mc-name">Cuadrado Medio</span>
+          <!-- Badge que muestra cuántas colisiones tuvo este método -->
+          <span class="col-badge" id="bCm"></span>
+        </div>
+        <div class="mc-body">
+          <!-- Grilla visual de la tabla hash (celdas) -->
+          <div class="sec-lbl">Tabla Hash</div>
+          <div class="hash-grid" id="gcm"></div>
+
+          <!-- Tabla de pasos: llave → dirección → posición final → colisión -->
+          <div class="sec-lbl">Pasos de inserci&oacute;n</div>
+          <div class="tbl-wrap">
+            <table class="stbl">
+              <thead>
+                <tr>
+                  <th>Llave</th>
+                  <th>Direcci&oacute;n</th>
+                  <th>Pos. final</th>
+                  <th>Colisi&oacute;n</th>
+                </tr>
+              </thead>
+              <tbody id="tcm"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── RESIDUO ── -->
+      <div class="mc res">
+        <div class="mc-hdr">
+          <span class="chip">RES</span>
+          <span class="mc-name">Residuo (M&oacute;dulo)</span>
+          <span class="col-badge" id="bRes"></span>
+        </div>
+        <div class="mc-body">
+          <div class="sec-lbl">Tabla Hash</div>
+          <div class="hash-grid" id="gres"></div>
+
+          <div class="sec-lbl">Pasos de inserci&oacute;n</div>
+          <div class="tbl-wrap">
+            <table class="stbl">
+              <thead>
+                <tr>
+                  <th>Llave</th>
+                  <th>Direcci&oacute;n</th>
+                  <th>Pos. final</th>
+                  <th>Colisi&oacute;n</th>
+                </tr>
+              </thead>
+              <tbody id="tres"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- fin .two-col -->
+
+
+    <!-- ── BANNER GANADOR ── -->
+    <div class="winner card">
+      <div class="w-lbl">Resumen de la prueba</div>
+      <!-- El nombre del método ganador lo pone JavaScript -->
+      <div class="w-name" id="wName"></div>
+      <div class="w-detail" id="wDetail"></div>
+      <!-- Números grandes con el conteo de colisiones -->
+      <div class="scores">
+        <div class="sc">
+          <div class="sc-n scm" id="sCm">0</div>
+          <div class="sc-lbl">Cuadrado Medio</div>
+        </div>
+        <div class="vs-sep">vs</div>
+        <div class="sc">
+          <div class="sc-n sres" id="sRes">0</div>
+          <div class="sc-lbl">Residuo</div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- fin #out -->
+
+
+  <!-- ═══════════════════════════════════════════
+       JAVASCRIPT — Toda la lógica del simulador
+       Esto es básicamente el mismo algoritmo del
+       Java pero traducido a JavaScript.
+       ═══════════════════════════════════════════ -->
+  <script>
+
+    // ── CONJUNTOS PREDEFINIDOS ────────────────────
+    // Los mismos arreglos que están en el Java
+    const PRESETS = {
+      cortas:    [12, 25, 37, 48, 59, 63, 71, 84, 96, 105],
+      largas:    [98765, 87654, 76543, 65432, 54321, 43210, 32109],
+      similares: [1234, 1235, 1236, 1237, 1238, 1240, 1241, 1242],
+      aleatorias:[4587, 9021, 3376, 7812, 1645, 6903, 2250, 8199],
+    };
+
+
+    // ── FUNCIONES HASH ────────────────────────────
+
+    /*
+      hashCM — Método del Cuadrado Medio
+      Igual que calcularCuadradoMedio() en el Java:
+      1. Elevar la llave al cuadrado
+      2. Sacar los 3 dígitos del centro del resultado
+      3. Hacer módulo con el tamaño de la tabla
+    */
+    function hashCM(k, n) {
+      const s = (k * k).toString();         // convertimos el cuadrado a string
+      if (s.length <= 3) return parseInt(s) % n;
+      const i = Math.floor((s.length - 3) / 2); // posición del centro
+      return parseInt(s.slice(i, i + 3)) % n;
+    }
+
+    /*
+      hashRES — Método del Residuo
+      Igual que calcularResiduo() en el Java:
+      Solo dividimos la llave entre n y nos quedamos con el resto.
+    */
+    const hashRES = (k, n) => k % n;
+
+
+    // ── SIMULACIÓN ────────────────────────────────
+
+    /*
+      simulate — Equivale a probarMetodo() en el Java
+      Inserta todas las llaves en la tabla usando el hashFn indicado.
+      Si hay colisión, resuelve con sondeo lineal (avanza una posición
+      a la vez hasta encontrar un espacio libre).
+      Devuelve la tabla final, los pasos y el total de colisiones.
+    */
+    function simulate(hashFn, keys, n) {
+      const table = new Array(n).fill(null); // tabla vacía (null = vacía)
+      const steps = [];                      // aquí guardamos el paso a paso
+      let hits = 0;                          // contador de colisiones
+
+      for (const k of keys) {
+        const dir = hashFn(k, n);   // calculamos el índice con el hash
+        let pos = dir;
+        let collision = false;
+
+        // Si ya hay algo en esa posición → colisión, usamos sondeo lineal
+        if (table[pos] !== null) {
+          collision = true;
+          hits++;
+          let r = 0;
+          while (table[pos] !== null && r < n) {
+            pos = (pos + 1) % n;   // avanzamos en círculo por la tabla
+            r++;
+          }
+        }
+
+        // Insertamos si encontramos un espacio libre
+        const inserted = table[pos] === null;
+        if (inserted) table[pos] = k;
+
+        // Guardamos el paso: de dónde vino, dónde quedó, si hubo colisión
+        steps.push({ k, dir, pos, collision, inserted });
+      }
+
+      return { table, steps, hits };
+    }
+
+
+    // ── RENDERIZADO DE LA GRILLA ──────────────────
+
+    /*
+      renderGrid — Dibuja las celdas de la tabla hash en el HTML
+      Cada celda muestra su índice y el valor almacenado.
+      Las celdas de inserción directa tienen color sólido.
+      Las celdas de sondeo tienen opacidad reducida y un punto rojo.
+    */
+    function renderGrid(id, table, steps, pfx) {
+      const el = document.getElementById(id);
+      el.innerHTML = '';
+
+      // Mapeamos qué posición fue directa ('d') y cuál fue por sondeo ('p')
+      const posMap = {};
+      steps.forEach(s => {
+        if (s.inserted) posMap[s.pos] = s.dir === s.pos ? 'd' : 'p';
+      });
+
+      table.forEach((val, i) => {
+        // Creamos cada cajita de celda
+        const cell = document.createElement('div');
+        cell.className = 'hc';
+        cell.style.animationDelay = `${i * 22}ms`; // animación escalonada
+
+        // Número de índice en la esquina
+        const idx = document.createElement('span');
+        idx.className = 'hc-i';
+        idx.textContent = i;
+        cell.appendChild(idx);
+
+        // Valor almacenado (o "—" si está vacía)
+        const v = document.createElement('span');
+        v.className = 'hc-v';
+
+        if (val !== null) {
+          v.textContent = val;
+          const tp = posMap[i];
+          cell.classList.add(pfx + tp); // agrega la clase de color correcta
+
+          // Si llegó aquí por sondeo, ponemos el punto rojo
+          if (tp === 'p') {
+            const dot = document.createElement('span');
+            dot.className = 'pdot';
+            dot.title = 'Insertado por sondeo lineal';
+            cell.appendChild(dot);
+          }
+        } else {
+          v.textContent = '—';
+        }
+
+        cell.appendChild(v);
+        el.appendChild(cell);
+      });
+    }
+
+
+    // ── RENDERIZADO DE LA TABLA DE PASOS ─────────
+
+    /*
+      renderSteps — Llena la tabla HTML con el paso a paso
+      Equivale a los System.out.printf del Java, pero en tabla web.
+      Si hubo colisión, la fila se pinta de rojo tenue.
+    */
+    function renderSteps(tbodyId, steps) {
+      const tbody = document.getElementById(tbodyId);
+      tbody.innerHTML = '';
+
+      steps.forEach(s => {
+        const tr = document.createElement('tr');
+        if (s.collision) tr.classList.add('col-row'); // fila roja si colisionó
+
+        // Si se movió de posición, mostramos de dónde venía originalmente
+        const posHTML = !s.inserted
+          ? '—'
+          : s.dir === s.pos
+            ? s.pos
+            : `${s.pos} <span class="tag-probe">(← hash:${s.dir})</span>`;
+
+        const colHTML = s.collision
+          ? '<span class="tag-yes">SI</span>'
+          : '<span class="tag-no">no</span>';
+
+        tr.innerHTML = `
+          <td>${s.k}</td>
+          <td>${s.dir}</td>
+          <td>${posHTML}</td>
+          <td>${colHTML}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+
+    // ── BADGE DE COLISIONES ───────────────────────
+
+    /*
+      renderBadge — Muestra el contador de colisiones en el encabezado.
+      Verde si no hubo ninguna, rojo si hubo.
+    */
+    function renderBadge(hits, id) {
+      const el = document.getElementById(id);
+      el.className = 'col-badge ' + (hits === 0 ? 'green' : 'red');
+      el.textContent = `${hits} colisi${hits !== 1 ? 'ones' : 'ón'}`;
+    }
+
+
+    // ── FUNCIÓN PRINCIPAL ─────────────────────────
+
+    /*
+      run — Se ejecuta cuando el usuario hace clic en "Ejecutar"
+      Equivale al switch-case del main() en el Java.
+      1. Lee las llaves y el tamaño de la tabla
+      2. Simula los dos métodos
+      3. Actualiza todos los elementos del HTML con los resultados
+    */
+    function run() {
+      const raw = document.getElementById('kIn').value;
+      const n   = parseInt(document.getElementById('nIn').value);
+
+      // Validaciones básicas
+      if (!n || n < 2) return alert('El tamaño de la tabla debe ser ≥ 2.');
+      const keys = raw.split(',')
+                      .map(s => parseInt(s.trim()))
+                      .filter(v => !isNaN(v) && v > 0);
+      if (!keys.length) return alert('Ingresa al menos una llave válida.');
+
+      // Corremos la simulación para los dos métodos
+      const CM  = simulate(hashCM,  keys, n);
+      const RES = simulate(hashRES, keys, n);
+
+      // Actualizamos los badges de colisiones
+      renderBadge(CM.hits,  'bCm');
+      renderBadge(RES.hits, 'bRes');
+
+      // Dibujamos las grillas de celdas
+      // 'cm' y 'rs' son el prefijo de las clases CSS (cmd, cmp, rsd, rsp)
+      renderGrid('gcm',  CM.table,  CM.steps,  'cm');
+      renderGrid('gres', RES.table, RES.steps, 'rs');
+
+      // Llenamos las tablas de pasos
+      renderSteps('tcm',  CM.steps);
+      renderSteps('tres', RES.steps);
+
+      // Actualizamos los números grandes del banner
+      document.getElementById('sCm').textContent  = CM.hits;
+      document.getElementById('sRes').textContent = RES.hits;
+
+      // Decidimos quién ganó (equivale a compararResultados() del Java)
+      const wN = document.getElementById('wName');
+      const wD = document.getElementById('wDetail');
+
+      if (CM.hits < RES.hits) {
+        const d = RES.hits - CM.hits;
+        wN.className = 'w-name wcm';
+        wN.textContent = '🏆 Cuadrado Medio';
+        wD.textContent = `Mejor distribución: ${d} colisión${d !== 1 ? 'es' : ''} menos que Residuo.`;
+      } else if (RES.hits < CM.hits) {
+        const d = CM.hits - RES.hits;
+        wN.className = 'w-name wres';
+        wN.textContent = '🏆 Residuo (Módulo)';
+        wD.textContent = `Mejor distribución: ${d} colisión${d !== 1 ? 'es' : ''} menos que Cuadrado Medio.`;
+      } else {
+        wN.className = 'w-name wtie';
+        wN.textContent = '🤝 Empate';
+        wD.textContent = 'Ambos métodos generaron la misma cantidad de colisiones.';
+      }
+
+      // Hacemos visible la sección de resultados con animación
+      const out = document.getElementById('out');
+      out.classList.remove('on');
+      void out.offsetWidth;    // forzamos reflow para que la animación se repita
+      out.classList.add('on');
+      setTimeout(() => out.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+    }
+
+
+    // ── EVENTOS ───────────────────────────────────
+
+    // Cuando el usuario hace clic en un preset, cargamos sus llaves
+    document.querySelectorAll('.pb').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById('kIn').value = PRESETS[btn.dataset.p].join(', ');
+        document.querySelectorAll('.pb').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+      });
+    });
+
+    // Clic en el botón principal
+    document.getElementById('runBtn').addEventListener('click', run);
+
+    // También ejecutamos si el usuario presiona Enter en algún input
+    ['kIn', 'nIn'].forEach(id => {
+      document.getElementById(id).addEventListener('keydown', e => {
+        if (e.key === 'Enter') run();
+      });
+    });
+
+  </script>
+</body>
+</html>
